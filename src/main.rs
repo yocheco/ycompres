@@ -2,6 +2,12 @@ use std::{
     io::{self, IsTerminal},
     path::Path,
     process::ExitCode,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, RecvTimeoutError},
+    },
+    thread,
+    time::Duration,
 };
 
 use clap::Parser;
@@ -11,7 +17,8 @@ use ratatui::{
     layout::Rect,
 };
 use ycompres::{
-    app::{App, Outcome, Screen},
+    app::{App, Outcome, Screen, is_ctrl_c},
+    job::{self, Job, Progress},
     scan,
     ui::{self, Component},
 };
@@ -23,21 +30,21 @@ const EXAMPLE: &str = "cd mis-imagenes && ycompres";
 #[command(version, about)]
 struct Args {}
 
+/// Código de salida habitual tras `Ctrl+C`.
+const CANCELLED: u8 = 130;
+
 fn main() -> ExitCode {
     Args::try_parse().unwrap_or_else(|error| exit_with_error(&error));
 
-    match run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            if !can_use_ui() || ui::eprint(&ui::views::error(&message, EXAMPLE)).is_err() {
-                eprintln!("Error: {message}");
-            }
-            ExitCode::FAILURE
+    run().unwrap_or_else(|message| {
+        if !can_use_ui() || ui::eprint(&ui::views::error(&message, EXAMPLE)).is_err() {
+            eprintln!("Error: {message}");
         }
-    }
+        ExitCode::FAILURE
+    })
 }
 
-fn run() -> Result<(), String> {
+fn run() -> Result<ExitCode, String> {
     let files = scan::find_pngs(Path::new("."))
         .map_err(|error| format!("No se pudo leer esta carpeta: {error}"))?;
     if files.is_empty() {
@@ -47,24 +54,90 @@ fn run() -> Result<(), String> {
         return Err("ycompres necesita una terminal interactiva".into());
     }
 
-    let mut app = App::new(files);
     let terminal_error = |error| format!("Falló la terminal: {error}");
 
     // try_init también restaura la terminal si hay un panic.
     let mut terminal = ratatui::try_init().map_err(terminal_error)?;
-    let result = run_app(&mut terminal, &mut app);
+    let result = run_ui(&mut terminal, App::new(files));
     ratatui::restore();
 
-    if result.map_err(terminal_error)? {
-        let files: Vec<_> = app.selection.selected().collect();
-        ui::print(&ui::views::selected(
-            &files,
-            app.settings.settings(),
-            &app.destination,
-        ))
-        .map_err(terminal_error)?;
+    let Some((job, progress)) = result.map_err(terminal_error)? else {
+        return Ok(ExitCode::SUCCESS);
+    };
+    // Los archivos ya están guardados: un fallo al dibujar no es un error.
+    if ui::print(&ui::views::summary(&progress, &job)).is_err() {
+        println!("Procesados: {}", progress.reports.len());
     }
-    Ok(())
+
+    Ok(if progress.reports.len() < progress.total {
+        ExitCode::from(CANCELLED)
+    } else if progress.has_failures() {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
+/// Pantallas y compresión; devuelve `None` si se sale antes de empezar.
+fn run_ui(terminal: &mut DefaultTerminal, mut app: App) -> io::Result<Option<(Job, Progress)>> {
+    if !run_app(terminal, &mut app)? {
+        return Ok(None);
+    }
+    let job = app.job();
+    let progress = compress(terminal, &job)?;
+    Ok(Some((job, progress)))
+}
+
+/// Comprime en otro hilo mientras la pantalla sigue respondiendo.
+fn compress(terminal: &mut DefaultTerminal, job: &Job) -> io::Result<Progress> {
+    let cancelled = &AtomicBool::new(false);
+    let (sender, receiver) = mpsc::channel();
+
+    thread::scope(|scope| {
+        scope.spawn(move || {
+            job::run(job, cancelled, |event| {
+                // Si la pantalla falló, nadie escucha y el lote ya está cancelado.
+                let _ = sender.send(event);
+            });
+        });
+
+        let result = watch(terminal, &receiver, cancelled, job.files.len());
+        // Si la pantalla falla, no sigue con los demás archivos.
+        cancelled.store(true, Ordering::Relaxed);
+        result
+    })
+}
+
+fn watch(
+    terminal: &mut DefaultTerminal,
+    receiver: &Receiver<job::Event>,
+    cancelled: &AtomicBool,
+    total: usize,
+) -> io::Result<Progress> {
+    let mut progress = Progress::new(total);
+
+    while !progress.done {
+        terminal.draw(|frame| {
+            let cancelling = cancelled.load(Ordering::Relaxed);
+            draw(frame, &ui::views::progress(&progress, cancelling));
+        })?;
+
+        match receiver.recv_timeout(Duration::from_millis(50)) {
+            Ok(event) => progress.apply(event),
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(io::Error::other("la compresión se detuvo"));
+            }
+        }
+        while event::poll(Duration::ZERO)? {
+            if let Event::Key(key) = event::read()?
+                && is_ctrl_c(key)
+            {
+                cancelled.store(true, Ordering::Relaxed);
+            }
+        }
+    }
+    Ok(progress)
 }
 
 /// Recorre las pantallas; devuelve `true` si se completan y `false` si se sale.

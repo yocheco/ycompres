@@ -3,9 +3,19 @@
 Comprime imágenes PNG a WebP desde la terminal. Es un único ejecutable para
 Linux x86_64, sin dependencias.
 
-> La versión 0.0.2 lista los PNG de la carpeta y permite elegirlos. Todavía no
-> los comprime.
-> El plan está en [doc/plan.md](doc/plan.md).
+## Usar
+
+Entra en una carpeta con PNG y ejecuta:
+
+```bash
+ycompres
+```
+
+1. Elige los archivos.
+2. Ajusta el modo, la calidad, la calidad alpha y el esfuerzo.
+3. Elige la carpeta de destino; por defecto, `webp`.
+
+Los PNG originales no se modifican. El diseño está en [doc/plan.md](doc/plan.md).
 
 ## Instalar o actualizar
 

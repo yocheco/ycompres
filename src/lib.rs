@@ -1,5 +1,7 @@
 pub mod app;
+pub mod convert;
 pub mod destination;
+pub mod job;
 pub mod output;
 pub mod scan;
 pub mod selection;

@@ -3,7 +3,8 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::{
-    destination::DestinationForm, scan::PngFile, selection::Selection, settings::SettingsForm,
+    destination::DestinationForm, job::Job, scan::PngFile, selection::Selection,
+    settings::SettingsForm,
 };
 
 /// Lo que pide una pantalla tras recibir una tecla.
@@ -48,8 +49,18 @@ impl App {
         }
     }
 
+    /// Lote con lo elegido en las pantallas.
+    pub fn job(&self) -> Job {
+        Job {
+            files: self.selection.selected().cloned().collect(),
+            settings: self.settings.settings().clone(),
+            dir: self.destination.dir(),
+            replace: self.destination.replace(),
+        }
+    }
+
     pub fn handle_key(&mut self, key: KeyEvent) -> Outcome {
-        if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+        if is_ctrl_c(key) {
             return Outcome::Quit;
         }
 
@@ -72,6 +83,10 @@ impl App {
         }
         Outcome::Continue
     }
+}
+
+pub fn is_ctrl_c(key: KeyEvent) -> bool {
+    key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL)
 }
 
 #[cfg(test)]

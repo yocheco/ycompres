@@ -1,6 +1,6 @@
 # Plan de ycompres: PNG a WebP desde la terminal
 
-Estado: selección (0.0.2, publicada); configuración y destino (0.0.3, sin publicar) listos. Fecha: 2026-12-03.
+Estado: flujo completo listo (0.0.3, sin publicar). Fecha: 2026-12-03.
 
 ## Objetivo
 
@@ -168,28 +168,28 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 
 - [x] Los valores iniciales son los de la tabla
 - [x] Subir o bajar un valor respeta sus límites
-- [ ] Un PNG válido produce un WebP con las mismas dimensiones
-- [ ] Conserva la transparencia
-- [ ] Sin pérdida conserva los píxeles visibles
-- [ ] Un PNG dañado devuelve un error, sin `panic`
-- [ ] Una imagen de más de 16383 px por lado (límite de WebP) devuelve un error claro
+- [x] Un PNG válido produce un WebP con las mismas dimensiones
+- [x] Conserva la transparencia
+- [x] Sin pérdida conserva los píxeles visibles
+- [x] Un PNG dañado devuelve un error, sin `panic`
+- [x] Una imagen de más de 16383 px por lado (límite de WebP) devuelve un error claro
 
 ### Fase 3. Guardar (`output.rs`)
 
 - [x] `logo.png` se convierte en `webp/logo.webp`
-- [ ] Crea la carpeta de destino si no existe
+- [x] Crea la carpeta de destino si no existe
 - [x] Rechaza un destino vacío o que es un archivo
 - [x] Detecta los WebP que se reemplazarían
 - [x] Detecta que `a.png` y `a.PNG` generarían el mismo archivo
-- [ ] Un fallo al escribir no deja archivos a medias
+- [x] Un fallo al escribir no deja archivos a medias
 
 ### Fase 4. Procesar el lote (`job.rs`)
 
-- [ ] Emite un evento por archivo y uno final
-- [ ] El progreso va de 0 a 100 %
-- [ ] Un archivo con error no detiene a los demás
-- [ ] Cancelar detiene el lote antes del siguiente archivo
-- [ ] Calcula el ahorro, también cuando el WebP pesa más que el PNG
+- [x] Emite un evento por archivo y uno final
+- [x] El progreso va de 0 a 100 %
+- [x] Un archivo con error no detiene a los demás
+- [x] Cancelar detiene el lote antes del siguiente archivo
+- [x] Calcula el ahorro, también cuando el WebP pesa más que el PNG
 
 ### Fase 5. Estado de la app (`app.rs`)
 
@@ -205,13 +205,13 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 - [ ] `Component::height` recibe el ancho, para que los textos largos salten de línea
 - [ ] Prueba de dibujo en `Buffer` para cada componente y cada vista
 - [x] La lista se desplaza con el cursor
-- [ ] Una terminal muy pequeña no provoca `panic`
+- [x] Una terminal muy pequeña no provoca `panic`
 
 ### Fase 7. Integración (`main.rs`)
 
-- [ ] Conectar teclado, hilo de compresión y pantallas
+- [x] Conectar teclado, hilo de compresión y pantallas
 - [ ] Restaurar la terminal al salir, al fallar y ante un `panic`
-- [ ] Sin terminal interactiva (pipe), mostrar un error claro
+- [x] Sin terminal interactiva (pipe), mostrar un error claro
 - [ ] Prueba de extremo a extremo en una pseudoterminal y revisión manual
 
 ## Fuera de la primera versión
@@ -221,8 +221,7 @@ configuración, compresión en paralelo y APNG (los PNG animados se informan com
 error). Tampoco se conservan los metadatos ni el perfil de color; un PNG con un
 perfil distinto de sRGB puede cambiar de tono.
 
-## Decisiones por confirmar
+## Decisiones tomadas
 
-1. **WebP más pesado que el PNG:** se propone guardarlo y señalarlo en el resumen.
-2. **Porcentaje de la barra:** se propone que sea el avance del lote, y que el
-   ahorro aparezca en el resumen.
+1. **WebP más pesado que el PNG:** se guarda y se señala en amarillo en el resumen.
+2. **Porcentaje de la barra:** es el avance del lote; el ahorro sale en el resumen.

@@ -25,8 +25,8 @@ while IFS='|' read -r package license repo; do
     set -- "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/"$name-$version"
     [ -d "$1" ] || { echo "Error: falta el código de $name $version" >&2; exit 1; }
 
-    files=$(find "$1" -maxdepth 1 -type f \( -iname 'licen[sc]e*' -o -iname 'copying*' \
-        -o -iname 'notice*' -o -iname 'copyright*' \) | sort)
+    files=$(find "$1" -maxdepth 2 -type f \( -iname 'licen[sc]e*' -o -iname 'copying*' \
+        -o -iname 'patents*' -o -iname 'notice*' -o -iname 'copyright*' \) | sort)
     if [ -z "$files" ]; then
         echo "Aviso: $name $version ($license) no trae archivo de licencia" >&2
         continue

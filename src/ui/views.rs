@@ -5,13 +5,14 @@ use ratatui::{style::Style, text::Line};
 use super::{
     Component,
     components::{
-        Card, Checklist, ErrorMessage, Field, FieldState, Popup, Row, Stack, Text, TextInput,
+        Card, Checklist, Entry, ErrorMessage, Field, FieldState, Popup, ProgressBar, Row, Stack,
+        Text, TextInput,
     },
     theme,
 };
 use crate::{
     destination::{Conflict, DestinationForm},
-    scan::PngFile,
+    job::{Job, Progress, Report, Status},
     selection::Selection,
     settings::{self, Mode, Settings, SettingsForm},
 };
@@ -147,28 +148,70 @@ pub fn conflict(conflict: &Conflict) -> impl Component + '_ {
     Popup::new(card, 50)
 }
 
-/// Archivos elegidos y configuración, para dejarlos en el historial de la terminal.
-pub fn selected<'a>(
-    files: &[&'a PngFile],
-    settings: &Settings,
-    destination: &DestinationForm,
-) -> impl Component + 'a {
-    let list = files.iter().fold(Stack::new(), |stack, file| {
-        stack.child(Text::new(&file.name))
-    });
-
-    let config = Text::new(describe(settings)).style(theme::MUTED);
-    let existing = if destination.replace() {
-        " · reemplaza los existentes"
+/// Avance del lote.
+pub fn progress(progress: &Progress, cancelling: bool) -> impl Component + '_ {
+    let label = format!(
+        "{} %  {}/{}",
+        progress.percent(),
+        progress.reports.len(),
+        progress.total
+    );
+    let content = Stack::new()
+        .child(ProgressBar::new(progress.percent(), label))
+        .child(Text::new(&progress.current).style(Style::new()));
+    let footer = if cancelling {
+        Line::styled("Cancelando al terminar este archivo…", theme::WARNING)
     } else {
-        ""
+        Line::from("Ctrl+C cancelar")
     };
-    let output = format!("Destino: {}{existing}", destination.dir().display());
-    let output = Text::new(output).style(theme::MUTED);
+
+    Card::new("comprimiendo", content).footer(footer)
+}
+
+/// Resultado del lote, para dejarlo en el historial de la terminal.
+pub fn summary<'a>(progress: &'a Progress, job: &Job) -> impl Component + 'a {
+    let mut saved = 0;
+    let mut content = Stack::new();
+
+    for Report { file, status } in &progress.reports {
+        content = match status {
+            Status::Saved(size) => {
+                saved += 1;
+                // Señala los WebP que pesan más que su PNG.
+                let style = if *size > file.size {
+                    theme::WARNING
+                } else {
+                    Style::new()
+                };
+                content.child(Entry::new(&file.name, format_change(file.size, *size)).style(style))
+            }
+            Status::Skipped => {
+                content.child(Entry::new(&file.name, "omitido: ya existe").style(theme::MUTED))
+            }
+            Status::Failed(error) => content
+                .child(Entry::new(&file.name, "error").style(theme::ERROR))
+                .child(Text::new(format!("  {error}")).style(theme::ERROR)),
+        };
+    }
+
+    content = content.child(Text::new(""));
+    if saved > 0 {
+        let (before, after) = progress.sizes();
+        content = content
+            .child(Entry::new("Total", format_change(before, after)).style(theme::HIGHLIGHT));
+    }
+    let pending = progress.total - progress.reports.len();
+    if pending > 0 {
+        let message = format!("Cancelado: {pending} sin procesar");
+        content = content.child(Text::new(message).style(theme::WARNING));
+    }
+    content = content
+        .child(Text::new(describe(&job.settings)).style(theme::MUTED))
+        .child(Text::new(format!("Destino: {}", job.dir.display())).style(theme::MUTED));
 
     Card::new(
-        format!("seleccionados: {}", files.len()),
-        list.child(config).child(output),
+        format!("resumen · {saved} de {} comprimidos", progress.total),
+        content,
     )
 }
 
@@ -189,6 +232,19 @@ fn describe(settings: &Settings) -> String {
     }
 }
 
+/// Cambio de peso: "1.2 MB → 300 KB  -75 %".
+fn format_change(before: u64, after: u64) -> String {
+    let percent = (after as f64 - before as f64) / before.max(1) as f64 * 100.0;
+    // Pasar a entero evita "-0 %".
+    let percent = percent.round() as i64;
+    let sign = if percent > 0 { "+" } else { "" };
+    format!(
+        "{} → {}  {sign}{percent} %",
+        format_size(before),
+        format_size(after)
+    )
+}
+
 /// Peso legible en unidades decimales: "850 B", "48 KB", "1.2 MB".
 fn format_size(bytes: u64) -> String {
     match bytes {
@@ -204,7 +260,7 @@ mod tests {
     use ratatui::crossterm::event::KeyCode;
 
     use super::*;
-    use crate::ui::testing::draw;
+    use crate::{job::Event, scan::PngFile, ui::testing::draw};
 
     fn state() -> Selection {
         let file = |name: &str, size| PngFile {
@@ -260,26 +316,93 @@ mod tests {
         }
     }
 
+    fn job() -> Job {
+        Job {
+            files: vec![],
+            settings: Settings::default(),
+            dir: "webp".into(),
+            replace: false,
+        }
+    }
+
+    fn reports(total: usize, statuses: &[(&str, u64, Status)]) -> Progress {
+        let mut progress = Progress::new(total);
+        for (name, size, status) in statuses {
+            progress.apply(Event::Finished(Report {
+                file: PngFile {
+                    path: name.into(),
+                    name: name.to_string(),
+                    size: *size,
+                },
+                status: status.clone(),
+            }));
+        }
+        progress
+    }
+
     #[test]
-    fn selected_muestra_los_nombres() {
-        let state = state();
-        let files: Vec<_> = state.selected().collect();
+    fn progress_muestra_la_barra_y_el_archivo_actual() {
+        let mut state = reports(2, &[("a.png", 10, Status::Saved(5))]);
+        state.apply(Event::Started("b.png".into()));
 
         assert_eq!(
-            draw(
-                &selected(&files, &Settings::default(), &DestinationForm::default()),
-                53,
-                6
-            ),
+            draw(&progress(&state, false), 33, 4),
             [
-                "┌ seleccionados: 2 ─────────────────────────────────┐",
-                "│banner.png                                         │",
-                "│logo.png                                           │",
-                "│Con pérdida · calidad 80 · alpha 100 · esfuerzo 4  │",
-                "│Destino: webp                                      │",
-                "└───────────────────────────────────────────────────┘",
+                "┌ comprimiendo ─────────────────┐",
+                "│██████████░░░░░░░░░░░ 50 %  1/2│",
+                "│b.png                          │",
+                "└ Ctrl+C cancelar ──────────────┘",
             ]
         );
+        let rows = draw(&progress(&state, true), 60, 4);
+        assert!(rows[3].contains("Cancelando"), "{}", rows[3]);
+    }
+
+    #[test]
+    fn summary_muestra_cada_resultado_y_el_total() {
+        let state = reports(
+            4,
+            &[
+                ("a.png", 1_200_000, Status::Saved(300_000)),
+                ("b.png", 1_000, Status::Saved(1_200)),
+                ("c.png", 500, Status::Skipped),
+                ("d.png", 500, Status::Failed("no es un PNG válido".into())),
+            ],
+        );
+        let view = summary(&state, &job());
+
+        assert_eq!(
+            draw(&view, 60, view.height()),
+            [
+                "┌ resumen · 2 de 4 comprimidos ────────────────────────────┐",
+                "│a.png                               1.2 MB → 300 KB  -75 %│",
+                "│b.png                                   1 KB → 1 KB  +20 %│",
+                "│c.png                                   omitido: ya existe│",
+                "│d.png                                                error│",
+                "│  no es un PNG válido                                     │",
+                "│                                                          │",
+                "│Total                               1.2 MB → 301 KB  -75 %│",
+                "│Con pérdida · calidad 80 · alpha 100 · esfuerzo 4         │",
+                "│Destino: webp                                             │",
+                "└──────────────────────────────────────────────────────────┘",
+            ]
+        );
+    }
+
+    #[test]
+    fn summary_avisa_si_se_cancelo() {
+        let state = reports(3, &[("a.png", 10, Status::Saved(5))]);
+        let view = summary(&state, &job());
+        let text = draw(&view, 60, view.height()).join("\n");
+
+        assert!(text.contains("Cancelado: 2 sin procesar"), "{text}");
+    }
+
+    #[test]
+    fn format_change_indica_el_signo() {
+        assert_eq!(format_change(100, 25), "100 B → 25 B  -75 %");
+        assert_eq!(format_change(100, 130), "100 B → 130 B  +30 %");
+        assert_eq!(format_change(1_000, 999), "1 KB → 999 B  0 %");
     }
 
     #[test]

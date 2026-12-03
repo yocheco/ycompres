@@ -8,11 +8,11 @@ repository = "https://github.com/yocheco/ycompres"
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 ratatui = "0.30.2"
+tempfile = "3.27.0"
+webp = { version = "0.3.1", default-features = false }
 
 [profile.release]
 strip = true
 lto = true
-
-[dev-dependencies]
-tempfile = "3.27.0"

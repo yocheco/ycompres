@@ -1,5 +1,6 @@
-use ratatui::{buffer::Buffer, layout::Rect, style::Style, text::Line, widgets::Widget};
+use ratatui::{buffer::Buffer, layout::Rect, style::Style};
 
+use super::Entry;
 use crate::ui::{Component, theme};
 
 /// Fila de una [`Checklist`]: casilla, texto y un detalle a la derecha.
@@ -43,19 +44,12 @@ impl Component for Checklist<'_> {
             };
             let cursor = if index == self.cursor { '>' } else { ' ' };
             let check = if row.checked { 'x' } else { ' ' };
-            let label = Line::styled(format!("{cursor} [{check}] {}", row.label), style);
-            let detail = Line::styled(row.detail.as_str(), style).right_aligned();
-
-            // El detalle tiene prioridad; el nombre usa lo que sobra.
-            let detail_width = u16::try_from(detail.width()).unwrap_or(u16::MAX);
-            let label_area = Rect {
-                width: line_area
-                    .width
-                    .saturating_sub(detail_width.saturating_add(1)),
-                ..line_area
-            };
-            detail.render(line_area, buf);
-            label.render(label_area, buf);
+            Entry::new(
+                format!("{cursor} [{check}] {}", row.label),
+                row.detail.as_str(),
+            )
+            .style(style)
+            .render(line_area, buf);
         }
     }
 }

@@ -1,10 +1,11 @@
-//! Rutas de destino y comprobaciones previas. No escribe en disco.
+//! Rutas de destino, comprobaciones previas y escritura.
 
 use std::{
     collections::HashMap,
     ffi::OsString,
-    fs,
-    io::ErrorKind,
+    fs::{self, Permissions},
+    io::{self, ErrorKind, Write},
+    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
 };
 
@@ -67,6 +68,31 @@ pub fn check(dir: &Path, files: &[&PngFile]) -> Result<Vec<String>, String> {
         }
     }
     Ok(existing)
+}
+
+/// Guarda `bytes` en `target` sin dejar archivos a medias. Crea la carpeta si falta.
+///
+/// Devuelve `false` si `target` ya existe y `replace` es falso.
+pub fn save(target: &Path, bytes: &[u8], replace: bool) -> io::Result<bool> {
+    let dir = target.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(dir)?;
+
+    // Los temporales son privados por defecto; 666 deja decidir a la umask.
+    let mut file = tempfile::Builder::new()
+        .prefix(".ycompres-")
+        .permissions(Permissions::from_mode(0o666))
+        .tempfile_in(dir)?;
+    file.write_all(bytes)?;
+
+    if replace {
+        file.persist(target)?;
+        return Ok(true);
+    }
+    match file.persist_noclobber(target) {
+        Ok(_) => Ok(true),
+        Err(error) if error.error.kind() == ErrorKind::AlreadyExists => Ok(false),
+        Err(error) => Err(error.error),
+    }
 }
 
 #[cfg(test)]
@@ -139,5 +165,43 @@ mod tests {
         let error = check(dir.path(), &[&png("a.PNG"), &png("a.png")]).unwrap_err();
 
         assert_eq!(error, "a.PNG y a.png generarían el mismo a.webp");
+    }
+
+    #[test]
+    fn save_crea_la_carpeta_y_respeta_lo_existente() {
+        let root = tempdir().unwrap();
+        let target = root.path().join("a/b/logo.webp");
+
+        assert!(save(&target, b"uno", false).unwrap());
+        assert!(!save(&target, b"dos", false).unwrap());
+        assert_eq!(fs::read(&target).unwrap(), b"uno");
+
+        assert!(save(&target, b"dos", true).unwrap());
+        assert_eq!(fs::read(&target).unwrap(), b"dos");
+        // No quedan temporales.
+        assert_eq!(fs::read_dir(target.parent().unwrap()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn save_no_deja_temporales_si_falla() {
+        let root = tempdir().unwrap();
+        let target = root.path().join("logo.webp");
+        fs::create_dir(&target).unwrap();
+
+        assert!(save(&target, b"x", true).is_err());
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn save_usa_los_permisos_normales_de_un_archivo() {
+        let root = tempdir().unwrap();
+        let mode = |name: &str| {
+            let metadata = fs::metadata(root.path().join(name)).unwrap();
+            metadata.permissions().mode()
+        };
+        fs::write(root.path().join("normal"), "").unwrap();
+        save(&root.path().join("a.webp"), b"x", false).unwrap();
+
+        assert_eq!(mode("a.webp"), mode("normal"));
     }
 }
