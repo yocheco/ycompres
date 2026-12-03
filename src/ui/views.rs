@@ -2,14 +2,16 @@
 
 use super::{
     Component,
-    components::{Card, ErrorMessage, Greeting, Stack},
+    components::{Card, ErrorMessage, Stack, Text},
     theme,
 };
 
-pub fn greetings(name: &str, count: u8) -> impl Component + '_ {
-    let list = (0..count).fold(Stack::new(), |stack, _| stack.child(Greeting::new(name)));
+pub fn welcome(message: &str) -> impl Component + '_ {
+    let content = Stack::new()
+        .child(Text::new(message))
+        .child(Text::new("Pronto: PNG a WebP"));
 
-    Card::new("ycompres", list)
+    Card::new("ycompres", content)
 }
 
 pub fn error<'a>(message: &'a str, example: &'a str) -> impl Component + 'a {
@@ -23,19 +25,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn greetings_se_dibuja_dentro_de_la_tarjeta() {
-        let view = greetings("Ana", 2);
-        let area = Rect::new(0, 0, 14, view.height());
+    fn welcome_se_dibuja_dentro_de_la_tarjeta() {
+        let view = welcome("Hola");
+        let area = Rect::new(0, 0, 20, view.height());
         let mut buf = Buffer::empty(area);
 
         view.render(area, &mut buf);
         buf.set_style(area, Style::reset());
 
         let mut expected = Buffer::with_lines([
-            "┌ ycompres ──┐",
-            "│Hello Ana!  │",
-            "│Hello Ana!  │",
-            "└────────────┘",
+            "┌ ycompres ────────┐",
+            "│Hola              │",
+            "│Pronto: PNG a WebP│",
+            "└──────────────────┘",
         ]);
         expected.set_style(area, Style::reset());
         assert_eq!(buf, expected);
