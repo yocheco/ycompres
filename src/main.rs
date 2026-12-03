@@ -1,35 +1,101 @@
-mod ui;
-
-use std::io::{self, IsTerminal};
+use std::{
+    io::{self, IsTerminal},
+    path::Path,
+    process::ExitCode,
+};
 
 use clap::Parser;
+use ratatui::{
+    DefaultTerminal,
+    crossterm::event::{self, Event},
+    layout::Rect,
+};
+use ycompres::{
+    scan,
+    selection::{Action, Selection},
+    ui::{self, Component},
+};
 
-const EXAMPLE: &str = "ycompres";
-const WELCOME: &str = concat!(
-    "ycompres ",
-    env!("CARGO_PKG_VERSION"),
-    " instalado correctamente"
-);
+const EXAMPLE: &str = "cd mis-imagenes && ycompres";
 
 /// Comprime imágenes PNG a WebP desde la terminal
 #[derive(Parser, Debug)]
 #[command(version, about)]
 struct Args {}
 
-fn main() {
+fn main() -> ExitCode {
     Args::try_parse().unwrap_or_else(|error| exit_with_error(&error));
 
-    // Texto plano si no hay terminal o si esta no admite la interfaz.
-    if !io::stdout().is_terminal() || ui::print(&ui::views::welcome(WELCOME)).is_err() {
-        println!("{WELCOME}");
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            if !can_use_ui() || ui::eprint(&ui::views::error(&message, EXAMPLE)).is_err() {
+                eprintln!("Error: {message}");
+            }
+            ExitCode::FAILURE
+        }
     }
+}
+
+fn run() -> Result<(), String> {
+    let files = scan::find_pngs(Path::new("."))
+        .map_err(|error| format!("No se pudo leer esta carpeta: {error}"))?;
+    if files.is_empty() {
+        return Err("No hay archivos PNG en esta carpeta".into());
+    }
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        return Err("ycompres necesita una terminal interactiva".into());
+    }
+
+    let mut selection = Selection::new(files);
+    let terminal_error = |error| format!("Falló la terminal: {error}");
+
+    // try_init también restaura la terminal si hay un panic.
+    let mut terminal = ratatui::try_init().map_err(terminal_error)?;
+    let result = select(&mut terminal, &mut selection);
+    ratatui::restore();
+
+    if result.map_err(terminal_error)? {
+        let files: Vec<_> = selection.selected().collect();
+        ui::print(&ui::views::selected(&files)).map_err(terminal_error)?;
+    }
+    Ok(())
+}
+
+/// Muestra la selección; devuelve `true` si se confirma y `false` si se sale.
+fn select(terminal: &mut DefaultTerminal, selection: &mut Selection) -> io::Result<bool> {
+    loop {
+        terminal.draw(|frame| {
+            let view = ui::views::selection(selection);
+            let area = Rect {
+                height: view.height().min(frame.area().height),
+                ..frame.area()
+            };
+            view.render(area, frame.buffer_mut());
+        })?;
+
+        // Los demás eventos, como cambiar el tamaño, solo redibujan.
+        if let Event::Key(key) = event::read()?
+            && key.is_press()
+        {
+            match selection.handle_key(key) {
+                Action::Stay => {}
+                Action::Confirm => return Ok(true),
+                Action::Quit => return Ok(false),
+            }
+        }
+    }
+}
+
+/// ratatui consulta el cursor por stdout, así que ambos deben ser terminales.
+fn can_use_ui() -> bool {
+    io::stdout().is_terminal() && io::stderr().is_terminal()
 }
 
 /// Muestra el error de argumentos y termina con el código de salida de clap.
 fn exit_with_error(error: &clap::Error) -> ! {
     // --help y --version también llegan como "error", pero van a stdout.
-    // ratatui consulta el cursor por stdout, así que ambos deben ser terminales.
-    let use_ui = error.use_stderr() && io::stdout().is_terminal() && io::stderr().is_terminal();
+    let use_ui = error.use_stderr() && can_use_ui();
 
     if !use_ui || ui::eprint(&ui::views::error(&error_message(error), EXAMPLE)).is_err() {
         error.exit();

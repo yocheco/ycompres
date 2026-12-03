@@ -1,6 +1,6 @@
 [package]
 name = "ycompres"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2024"
 description = "Comprime imágenes PNG a WebP desde la terminal"
 license = "MIT"
@@ -13,3 +13,6 @@ ratatui = "0.30.2"
 [profile.release]
 strip = true
 lto = true
+
+[dev-dependencies]
+tempfile = "3.27.0"

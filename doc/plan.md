@@ -1,6 +1,6 @@
 # Plan de ycompres: PNG a WebP desde la terminal
 
-Estado: fase 0 preparada, falta publicarla. Fecha: 2026-12-03.
+Estado: fase 1 y pantalla de selección listas (0.0.2). Fecha: 2026-12-03.
 
 ## Objetivo
 
@@ -98,6 +98,7 @@ src/
 ├── main.rs        argumentos, terminal y código de salida
 ├── lib.rs         expone los módulos
 ├── scan.rs        busca los PNG
+├── selection.rs   estado de la pantalla de selección
 ├── settings.rs    configuración y límites
 ├── output.rs      rutas de destino, colisiones y escritura
 ├── convert.rs     PNG → WebP
@@ -143,9 +144,9 @@ con una descarga por versión y otra para la última (`latest`).
 - [x] El ejecutable funciona en contenedores limpios: Debian 10, Ubuntu 24.04 y Alpine 3.20
 - [x] `install.sh` instala la última versión o una concreta y verifica el SHA-256 (probado con un servidor local)
 - [x] `README.md` con instalación, desinstalación y publicación
-- [x] `.github/workflows/release.yml` publica al subir una etiqueta `v*` (sin ejecutar todavía)
-- [ ] Crear el repo público `yocheco/ycompres` y subir el código
-- [ ] Subir la etiqueta `v0.0.1` y comprobar el Release
+- [x] `.github/workflows/release.yml` publica al subir una etiqueta `v*` (ejecutado con éxito para `v0.0.1`)
+- [x] Crear el repo público `yocheco/ycompres` y subir el código
+- [x] Subir la etiqueta `v0.0.1` y comprobar el Release
 - [ ] Instalar desde GitHub con el comando del README
 
 Al terminar la fase 7 se repiten las pruebas en contenedores limpios con la app
@@ -154,11 +155,11 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 
 ### Fase 1. Buscar PNG (`scan.rs`)
 
-- [ ] Una carpeta vacía devuelve una lista vacía
-- [ ] Encuentra `.png` y `.PNG`, e ignora otras extensiones
-- [ ] Ignora subcarpetas, incluso una llamada `x.png`
-- [ ] Devuelve nombre y peso, en orden alfabético
-- [ ] Una carpeta que no se puede leer devuelve un error
+- [x] Una carpeta vacía devuelve una lista vacía
+- [x] Encuentra `.png` y `.PNG`, e ignora otras extensiones
+- [x] Ignora subcarpetas, incluso una llamada `x.png`
+- [x] Devuelve nombre y peso, en orden alfabético
+- [x] Una carpeta que no se puede leer devuelve un error
 
 ### Fase 2. Convertir un archivo (`settings.rs`, `convert.rs`)
 
@@ -189,9 +190,9 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 
 ### Fase 5. Estado de la app (`app.rs`)
 
-- [ ] Empieza en Selección con todo marcado
-- [ ] `espacio` y `a` cambian la selección
-- [ ] No avanza con cero seleccionados
+- [x] Empieza en Selección con todo marcado
+- [x] `espacio` y `a` cambian la selección
+- [x] No avanza con cero seleccionados
 - [ ] `Enter` y `Esc` recorren las pantallas sin perder los valores
 - [ ] El texto del destino se puede editar, también con tildes
 - [ ] Pide confirmación antes de reemplazar archivos
@@ -200,7 +201,7 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 
 - [ ] `Component::height` recibe el ancho, para que los textos largos salten de línea
 - [ ] Prueba de dibujo en `Buffer` para cada componente y cada vista
-- [ ] La lista se desplaza con el cursor
+- [x] La lista se desplaza con el cursor
 - [ ] Una terminal muy pequeña no provoca `panic`
 
 ### Fase 7. Integración (`main.rs`)

@@ -3,7 +3,8 @@
 Comprime imágenes PNG a WebP desde la terminal. Es un único ejecutable para
 Linux x86_64, sin dependencias.
 
-> La versión 0.0.1 solo muestra un mensaje: sirve para probar la instalación.
+> La versión 0.0.2 lista los PNG de la carpeta y permite elegirlos. Todavía no
+> los comprime.
 > El plan está en [doc/plan.md](doc/plan.md).
 
 ## Instalar o actualizar
@@ -17,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/yocheco/ycompres/master/install.sh 
 Una versión concreta:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yocheco/ycompres/master/install.sh | YCOMPRES_VERSION=0.0.1 sh
+curl -fsSL https://raw.githubusercontent.com/yocheco/ycompres/master/install.sh | YCOMPRES_VERSION=0.0.2 sh
 ```
 
 Si no tienes `curl`, usa `wget -qO-` en lugar de `curl -fsSL`. Se instala en
@@ -35,8 +36,8 @@ rm ~/.local/bin/ycompres
 2. Haz commit y sube la etiqueta:
 
 ```bash
-git tag v0.0.1
-git push origin master v0.0.1
+git tag v0.0.2
+git push origin master v0.0.2
 ```
 
 GitHub Actions prueba, compila y publica el ejecutable en Releases. Para
