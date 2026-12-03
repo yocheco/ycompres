@@ -35,8 +35,11 @@ rm ~/.local/bin/ycompres
 Necesita Rust y un compilador de C:
 
 ```bash
-./scripts/install-local.sh
+make install
 ```
+
+Sin `make`, ejecuta `./scripts/install-local.sh`. Con `make` a secas se listan
+los demás comandos.
 
 Para volver a la versión publicada, usa el comando de instalación de arriba.
 
