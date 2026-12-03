@@ -30,6 +30,16 @@ Si no tienes `curl`, usa `wget -qO-` en lugar de `curl -fsSL`. Se instala en
 rm ~/.local/bin/ycompres
 ```
 
+## Instalar desde el código, sin publicar
+
+Necesita Rust y un compilador de C:
+
+```bash
+./scripts/install-local.sh
+```
+
+Para volver a la versión publicada, usa el comando de instalación de arriba.
+
 ## Publicar una versión
 
 1. Cambia `version` en `Cargo.toml` y ejecuta `cargo build` para actualizar `Cargo.lock`.
