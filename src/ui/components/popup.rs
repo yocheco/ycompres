@@ -19,13 +19,13 @@ impl<C: Component> Popup<C> {
 }
 
 impl<C: Component> Component for Popup<C> {
-    fn height(&self) -> u16 {
-        self.child.height()
+    fn height(&self, width: u16) -> u16 {
+        self.child.height(width.min(self.width))
     }
 
     fn render(&self, area: Rect, buf: &mut Buffer) {
         let width = self.width.min(area.width);
-        let height = self.height().min(area.height);
+        let height = self.height(width).min(area.height);
         let area = Rect {
             x: area.x + (area.width - width) / 2,
             y: area.y + (area.height - height) / 2,

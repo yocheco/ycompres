@@ -10,8 +10,8 @@ use ratatui::{
 
 /// Pieza reutilizable de la interfaz: sabe cuánto ocupa y cómo dibujarse.
 pub trait Component {
-    /// Alto en filas que necesita el componente.
-    fn height(&self) -> u16;
+    /// Alto en filas que necesita el componente con ese ancho.
+    fn height(&self, width: u16) -> u16;
 
     fn render(&self, area: Rect, buf: &mut Buffer);
 }
@@ -35,7 +35,10 @@ fn print_to(writer: impl Write, component: &impl Component) -> io::Result<()> {
     )?;
 
     // insert_before conserva la salida en el historial aunque supere el alto de la terminal.
-    terminal.insert_before(component.height(), |buf| component.render(buf.area, buf))?;
+    let width = terminal.size()?.width;
+    terminal.insert_before(component.height(width), |buf| {
+        component.render(buf.area, buf)
+    })?;
 
     // Deja el cursor debajo de lo impreso para que el prompt no lo pise.
     let below = terminal.get_frame().area().as_position();

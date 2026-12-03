@@ -27,7 +27,7 @@ impl<'a> Field<'a> {
 }
 
 impl Component for Field<'_> {
-    fn height(&self) -> u16 {
+    fn height(&self, _width: u16) -> u16 {
         1
     }
 
@@ -39,5 +39,29 @@ impl Component for Field<'_> {
             FieldState::Disabled => (format!("  {label:<16}  —"), theme::MUTED),
         };
         Line::styled(text, style).render(area, buf);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::testing::draw;
+
+    #[test]
+    fn muestra_cada_estado() {
+        let field = |state| Field::new("Calidad", "80".into(), state);
+
+        assert_eq!(
+            draw(&field(FieldState::Normal), 24, 1),
+            ["  Calidad           80  "]
+        );
+        assert_eq!(
+            draw(&field(FieldState::Focused), 24, 1),
+            ["> Calidad         ‹ 80 ›"]
+        );
+        assert_eq!(
+            draw(&field(FieldState::Disabled), 24, 1),
+            ["  Calidad           —   "]
+        );
     }
 }

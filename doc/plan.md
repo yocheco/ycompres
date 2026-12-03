@@ -1,6 +1,6 @@
 # Plan de ycompres: PNG a WebP desde la terminal
 
-Estado: flujo completo listo (0.0.3, sin publicar). Fecha: 2026-12-03.
+Estado: 0.0.3 publicada; 0.0.4 lista sin publicar. Fecha: 2026-12-03.
 
 ## Objetivo
 
@@ -150,7 +150,7 @@ con una descarga por versión y otra para la última (`latest`).
 - [x] `.github/workflows/release.yml` publica al subir una etiqueta `v*` (ejecutado con éxito para `v0.0.1`)
 - [x] Crear el repo público `yocheco/ycompres` y subir el código
 - [x] Subir la etiqueta `v0.0.1` y comprobar el Release
-- [ ] Instalar desde GitHub con el comando del README
+- [x] Instalar desde GitHub con el comando del README
 
 Al terminar la fase 7 se repiten las pruebas en contenedores limpios con la app
 completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
@@ -202,17 +202,18 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 
 ### Fase 6. Pantallas (`ui/`)
 
-- [ ] `Component::height` recibe el ancho, para que los textos largos salten de línea
-- [ ] Prueba de dibujo en `Buffer` para cada componente y cada vista
+- [x] `Component::height` recibe el ancho, para que los textos largos salten de línea
+- [x] Prueba de dibujo en `Buffer` para cada componente y cada vista
 - [x] La lista se desplaza con el cursor
 - [x] Una terminal muy pequeña no provoca `panic`
 
 ### Fase 7. Integración (`main.rs`)
 
 - [x] Conectar teclado, hilo de compresión y pantallas
-- [ ] Restaurar la terminal al salir, al fallar y ante un `panic`
+- [x] Restaurar la terminal al salir, al fallar y ante un `panic` (el `panic` lo cubre `ratatui::try_init`)
 - [x] Sin terminal interactiva (pipe), mostrar un error claro
-- [ ] Prueba de extremo a extremo en una pseudoterminal y revisión manual
+- [x] Prueba de extremo a extremo en una pseudoterminal (`tests/e2e.rs`)
+- [ ] Revisión manual en una terminal real
 
 ## Fuera de la primera versión
 

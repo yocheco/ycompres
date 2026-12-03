@@ -27,7 +27,7 @@ impl<'a> Entry<'a> {
 }
 
 impl Component for Entry<'_> {
-    fn height(&self) -> u16 {
+    fn height(&self, _width: u16) -> u16 {
         1
     }
 
@@ -42,5 +42,27 @@ impl Component for Entry<'_> {
         };
         detail.render(area, buf);
         Line::styled(&*self.label, self.style).render(label_area, buf);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::testing::draw;
+
+    #[test]
+    fn el_detalle_va_a_la_derecha_y_tiene_prioridad() {
+        assert_eq!(
+            draw(&Entry::new("nombre", "1 KB"), 14, 1),
+            ["nombre    1 KB"]
+        );
+        assert_eq!(draw(&Entry::new("nombre", "1 KB"), 8, 1), ["nom 1 KB"]);
+    }
+
+    #[test]
+    fn un_area_pequena_no_provoca_panic() {
+        for width in 0..6 {
+            draw(&Entry::new("nombre", "1 KB"), width, 1);
+        }
     }
 }

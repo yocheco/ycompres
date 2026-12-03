@@ -23,7 +23,7 @@ impl<'a> Checklist<'a> {
 }
 
 impl Component for Checklist<'_> {
-    fn height(&self) -> u16 {
+    fn height(&self, _width: u16) -> u16 {
         u16::try_from(self.rows.len()).unwrap_or(u16::MAX)
     }
 

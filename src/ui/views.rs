@@ -281,7 +281,7 @@ mod tests {
         let view = selection(&state);
 
         assert_eq!(
-            draw(&view, 60, view.height()),
+            draw(&view, 60, view.height(60)),
             [
                 "┌ ycompres · 1 de 2 seleccionados ─────────────────────────┐",
                 "│> [ ] banner.png                                    1.2 MB│",
@@ -372,7 +372,7 @@ mod tests {
         let view = summary(&state, &job());
 
         assert_eq!(
-            draw(&view, 60, view.height()),
+            draw(&view, 60, view.height(60)),
             [
                 "┌ resumen · 2 de 4 comprimidos ────────────────────────────┐",
                 "│a.png                               1.2 MB → 300 KB  -75 %│",
@@ -393,9 +393,36 @@ mod tests {
     fn summary_avisa_si_se_cancelo() {
         let state = reports(3, &[("a.png", 10, Status::Saved(5))]);
         let view = summary(&state, &job());
-        let text = draw(&view, 60, view.height()).join("\n");
+        let text = draw(&view, 60, view.height(60)).join("\n");
 
         assert!(text.contains("Cancelado: 2 sin procesar"), "{text}");
+    }
+
+    #[test]
+    fn summary_parte_los_errores_largos_sin_cortarlos() {
+        let error = "no es un PNG válido: la firma del archivo no coincide";
+        let state = reports(1, &[("a.png", 10, Status::Failed(error.into()))]);
+        let view = summary(&state, &job());
+        let rows = draw(&view, 40, view.height(40));
+
+        assert_eq!(rows[2], "│  no es un PNG válido: la firma del   │");
+        assert_eq!(rows[3], "│  archivo no coincide                 │");
+    }
+
+    #[test]
+    fn error_parte_los_mensajes_largos() {
+        let view = error("No se pudo leer esta carpeta: permiso denegado", "ycompres");
+        assert_eq!(
+            draw(&view, 30, view.height(30)),
+            [
+                "┌ error ─────────────────────┐",
+                "│No se pudo leer esta        │",
+                "│carpeta: permiso denegado   │",
+                "│                            │",
+                "│Ejemplo: ycompres           │",
+                "└────────────────────────────┘",
+            ]
+        );
     }
 
     #[test]
@@ -410,7 +437,7 @@ mod tests {
         let form = DestinationForm::default();
         let view = destination(&form);
         assert_eq!(
-            draw(&view, 60, view.height()),
+            draw(&view, 60, view.height(60)),
             [
                 "┌ destino ─────────────────────────────────────────────────┐",
                 "│Carpeta donde se guardan los WebP:                        │",
@@ -437,7 +464,7 @@ mod tests {
         };
         let view = conflict(&data);
         assert_eq!(
-            draw(&view, 50, view.height()),
+            draw(&view, 50, view.height(50)),
             [
                 "┌ ya existen 5 archivos WebP ────────────────────┐",
                 "│¿Quieres reemplazarlos?                         │",
@@ -486,7 +513,7 @@ mod tests {
         let view = super::settings(&form, 2);
 
         assert_eq!(
-            draw(&view, 60, view.height()),
+            draw(&view, 60, view.height(60)),
             [
                 "┌ configuración · 2 archivos ──────────────────────────────┐",
                 "│  Modo              Con pérdida                           │",

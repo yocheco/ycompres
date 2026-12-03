@@ -9,6 +9,12 @@ el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ### Added
 - **2026-12-03**: `CHANGELOG.md` con el historial de versiones
+- **2026-12-03**: Pruebas de extremo a extremo en una pseudoterminal (`tests/e2e.rs`): comprimir, salir con `Esc` y las dos opciones del aviso
+- **2026-12-03**: Pruebas de dibujo para todos los componentes
+
+### Changed
+- **2026-12-03**: Los textos largos, como los errores, saltan de línea en vez de cortarse; `Component::height` recibe el ancho
+- **2026-12-03**: Versión 0.0.4 en `Cargo.toml`
 
 ---
 

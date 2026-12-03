@@ -1,6 +1,6 @@
 [package]
 name = "ycompres"
-version = "0.0.3"
+version = "0.0.4"
 edition = "2024"
 description = "Comprime imágenes PNG a WebP desde la terminal"
 license = "MIT"
@@ -16,3 +16,7 @@ webp = { version = "0.3.1", default-features = false }
 [profile.release]
 strip = true
 lto = true
+
+[dev-dependencies]
+rexpect = "0.7.2"
+vt100 = "0.18.1"

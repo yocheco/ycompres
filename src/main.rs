@@ -174,7 +174,7 @@ fn run_app(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<bool> {
 /// Dibuja la vista arriba, con el alto que necesita o el que haya.
 fn draw(frame: &mut Frame, view: &impl Component) {
     let area = Rect {
-        height: view.height().min(frame.area().height),
+        height: view.height(frame.area().width).min(frame.area().height),
         ..frame.area()
     };
     view.render(area, frame.buffer_mut());

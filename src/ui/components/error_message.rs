@@ -5,6 +5,7 @@ use ratatui::{
     widgets::{Paragraph, Widget},
 };
 
+use super::text::wrap;
 use crate::ui::{Component, theme};
 
 /// Mensaje de error seguido de un ejemplo de uso correcto.
@@ -18,10 +19,9 @@ impl<'a> ErrorMessage<'a> {
         Self { message, example }
     }
 
-    fn lines(&self) -> Vec<Line<'a>> {
-        let mut lines: Vec<Line> = self
-            .message
-            .lines()
+    fn lines(&self, width: u16) -> Vec<Line<'a>> {
+        let mut lines: Vec<Line> = wrap(self.message, width)
+            .into_iter()
             .map(|line| Line::styled(line, theme::ERROR))
             .collect();
         lines.push(Line::default());
@@ -34,11 +34,33 @@ impl<'a> ErrorMessage<'a> {
 }
 
 impl Component for ErrorMessage<'_> {
-    fn height(&self) -> u16 {
-        u16::try_from(self.lines().len()).unwrap_or(u16::MAX)
+    fn height(&self, width: u16) -> u16 {
+        u16::try_from(self.lines(width).len()).unwrap_or(u16::MAX)
     }
 
     fn render(&self, area: Rect, buf: &mut Buffer) {
-        Paragraph::new(self.lines()).render(area, buf);
+        Paragraph::new(self.lines(area.width)).render(area, buf);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::testing::draw;
+
+    #[test]
+    fn muestra_el_mensaje_partido_y_el_ejemplo() {
+        let message = ErrorMessage::new("falta una carpeta", "ycompres");
+
+        assert_eq!(message.height(10), 4);
+        assert_eq!(
+            draw(&message, 17, 4),
+            [
+                "falta una carpeta",
+                "                 ",
+                "Ejemplo: ycompres",
+                "                 ",
+            ]
+        );
     }
 }

@@ -16,7 +16,7 @@ impl<'a> TextInput<'a> {
 }
 
 impl Component for TextInput<'_> {
-    fn height(&self) -> u16 {
+    fn height(&self, _width: u16) -> u16 {
         1
     }
 

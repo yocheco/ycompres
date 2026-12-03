@@ -19,7 +19,7 @@ impl ProgressBar {
 }
 
 impl Component for ProgressBar {
-    fn height(&self) -> u16 {
+    fn height(&self, _width: u16) -> u16 {
         1
     }
 
