@@ -1,18 +1,8 @@
 //! Estado de la pantalla de selección: recibe teclas, no dibuja.
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
-use crate::scan::PngFile;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Action {
-    /// Seguir en la pantalla.
-    Stay,
-    /// Avanzar con los archivos marcados.
-    Confirm,
-    /// Salir del programa.
-    Quit,
-}
+use crate::{app::Action, scan::PngFile};
 
 #[derive(Debug, Clone)]
 pub struct Item {
@@ -68,11 +58,8 @@ impl Selection {
         self.empty_warning = false;
 
         match key.code {
-            KeyCode::Esc => return Action::Quit,
-            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                return Action::Quit;
-            }
-            KeyCode::Enter if self.selected().next().is_some() => return Action::Confirm,
+            KeyCode::Esc => return Action::Back,
+            KeyCode::Enter if self.selected().next().is_some() => return Action::Next,
             KeyCode::Enter => self.empty_warning = true,
             KeyCode::Up => self.cursor = self.cursor.saturating_sub(1),
             KeyCode::Down if self.cursor + 1 < self.items.len() => self.cursor += 1,
@@ -158,10 +145,7 @@ mod tests {
 
     #[test]
     fn enter_confirma_si_hay_archivos_marcados() {
-        assert_eq!(
-            press(&mut selection(&["a"]), KeyCode::Enter),
-            Action::Confirm
-        );
+        assert_eq!(press(&mut selection(&["a"]), KeyCode::Enter), Action::Next);
     }
 
     #[test]
@@ -176,12 +160,7 @@ mod tests {
     }
 
     #[test]
-    fn esc_y_ctrl_c_salen_pero_c_no() {
-        let mut s = selection(&["a"]);
-        let ctrl_c = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
-
-        assert_eq!(press(&mut s, KeyCode::Esc), Action::Quit);
-        assert_eq!(s.handle_key(ctrl_c), Action::Quit);
-        assert_eq!(press(&mut s, KeyCode::Char('c')), Action::Stay);
+    fn esc_vuelve() {
+        assert_eq!(press(&mut selection(&["a"]), KeyCode::Esc), Action::Back);
     }
 }

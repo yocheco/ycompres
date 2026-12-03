@@ -1,6 +1,6 @@
 # Plan de ycompres: PNG a WebP desde la terminal
 
-Estado: fase 1 y pantalla de selección listas (0.0.2). Fecha: 2026-12-03.
+Estado: selección (0.0.2, publicada); configuración y destino (0.0.3, sin publicar) listos. Fecha: 2026-12-03.
 
 ## Objetivo
 
@@ -59,8 +59,10 @@ visual. Por eso ese campo y "Calidad alpha" se deshabilitan en ese modo.
 - Acepta otra ruta, relativa o absoluta. La carpeta se crea al confirmar.
 - `logo.png` se guarda como `logo.webp`.
 - Un destino vacío, o que ya existe como archivo, muestra un error y no avanza.
-- Si ya existen archivos con esos nombres, avisa cuántos se van a reemplazar y
-  pide un segundo `Enter`.
+- `~` al principio equivale a la carpeta personal.
+- Si ya existen archivos con esos nombres, un popup pregunta qué hacer:
+  conservarlos y omitir esos PNG (opción inicial) o reemplazarlos. `Esc` vuelve
+  al destino. Cada archivo se reemplaza al terminar su conversión, no antes.
 
 ### 4. Progreso
 
@@ -99,11 +101,12 @@ src/
 ├── lib.rs         expone los módulos
 ├── scan.rs        busca los PNG
 ├── selection.rs   estado de la pantalla de selección
-├── settings.rs    configuración y límites
+├── settings.rs    configuración, límites y estado de su pantalla
+├── destination.rs estado de la pantalla de destino y de su popup
 ├── output.rs      rutas de destino, colisiones y escritura
 ├── convert.rs     PNG → WebP
 ├── job.rs         lote en otro hilo; envía eventos de progreso
-├── app.rs         estado y transiciones: recibe teclas, no dibuja
+├── app.rs         paso entre pantallas: recibe teclas, no dibuja
 └── ui/
     ├── components/  Card, ErrorMessage, Stack + Checklist, Field, TextInput, ProgressBar
     └── views.rs     una vista por pantalla
@@ -163,8 +166,8 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 
 ### Fase 2. Convertir un archivo (`settings.rs`, `convert.rs`)
 
-- [ ] Los valores iniciales son los de la tabla
-- [ ] Subir o bajar un valor respeta sus límites
+- [x] Los valores iniciales son los de la tabla
+- [x] Subir o bajar un valor respeta sus límites
 - [ ] Un PNG válido produce un WebP con las mismas dimensiones
 - [ ] Conserva la transparencia
 - [ ] Sin pérdida conserva los píxeles visibles
@@ -173,11 +176,11 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 
 ### Fase 3. Guardar (`output.rs`)
 
-- [ ] `logo.png` se convierte en `webp/logo.webp`
+- [x] `logo.png` se convierte en `webp/logo.webp`
 - [ ] Crea la carpeta de destino si no existe
-- [ ] Rechaza un destino vacío o que es un archivo
-- [ ] Detecta los WebP que se reemplazarían
-- [ ] Detecta que `a.png` y `a.PNG` generarían el mismo archivo
+- [x] Rechaza un destino vacío o que es un archivo
+- [x] Detecta los WebP que se reemplazarían
+- [x] Detecta que `a.png` y `a.PNG` generarían el mismo archivo
 - [ ] Un fallo al escribir no deja archivos a medias
 
 ### Fase 4. Procesar el lote (`job.rs`)
@@ -193,9 +196,9 @@ completa, porque entonces el ejecutable ya incluirá libwebp. Un prototipo con
 - [x] Empieza en Selección con todo marcado
 - [x] `espacio` y `a` cambian la selección
 - [x] No avanza con cero seleccionados
-- [ ] `Enter` y `Esc` recorren las pantallas sin perder los valores
-- [ ] El texto del destino se puede editar, también con tildes
-- [ ] Pide confirmación antes de reemplazar archivos
+- [x] `Enter` y `Esc` recorren las pantallas sin perder los valores
+- [x] El texto del destino se puede editar, también con tildes
+- [x] Pide confirmación antes de reemplazar archivos
 
 ### Fase 6. Pantallas (`ui/`)
 
@@ -220,7 +223,6 @@ perfil distinto de sRGB puede cambiar de tono.
 
 ## Decisiones por confirmar
 
-1. **Archivos existentes:** se propone avisar y reemplazar tras un segundo `Enter`.
-2. **WebP más pesado que el PNG:** se propone guardarlo y señalarlo en el resumen.
-3. **Porcentaje de la barra:** se propone que sea el avance del lote, y que el
+1. **WebP más pesado que el PNG:** se propone guardarlo y señalarlo en el resumen.
+2. **Porcentaje de la barra:** se propone que sea el avance del lote, y que el
    ahorro aparezca en el resumen.

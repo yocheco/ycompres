@@ -1,6 +1,6 @@
 [package]
 name = "ycompres"
-version = "0.0.2"
+version = "0.0.3"
 edition = "2024"
 description = "Comprime imágenes PNG a WebP desde la terminal"
 license = "MIT"

@@ -6,13 +6,13 @@ use std::{
 
 use clap::Parser;
 use ratatui::{
-    DefaultTerminal,
+    DefaultTerminal, Frame,
     crossterm::event::{self, Event},
     layout::Rect,
 };
 use ycompres::{
+    app::{App, Outcome, Screen},
     scan,
-    selection::{Action, Selection},
     ui::{self, Component},
 };
 
@@ -47,44 +47,64 @@ fn run() -> Result<(), String> {
         return Err("ycompres necesita una terminal interactiva".into());
     }
 
-    let mut selection = Selection::new(files);
+    let mut app = App::new(files);
     let terminal_error = |error| format!("Falló la terminal: {error}");
 
     // try_init también restaura la terminal si hay un panic.
     let mut terminal = ratatui::try_init().map_err(terminal_error)?;
-    let result = select(&mut terminal, &mut selection);
+    let result = run_app(&mut terminal, &mut app);
     ratatui::restore();
 
     if result.map_err(terminal_error)? {
-        let files: Vec<_> = selection.selected().collect();
-        ui::print(&ui::views::selected(&files)).map_err(terminal_error)?;
+        let files: Vec<_> = app.selection.selected().collect();
+        ui::print(&ui::views::selected(
+            &files,
+            app.settings.settings(),
+            &app.destination,
+        ))
+        .map_err(terminal_error)?;
     }
     Ok(())
 }
 
-/// Muestra la selección; devuelve `true` si se confirma y `false` si se sale.
-fn select(terminal: &mut DefaultTerminal, selection: &mut Selection) -> io::Result<bool> {
+/// Recorre las pantallas; devuelve `true` si se completan y `false` si se sale.
+fn run_app(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<bool> {
     loop {
-        terminal.draw(|frame| {
-            let view = ui::views::selection(selection);
-            let area = Rect {
-                height: view.height().min(frame.area().height),
-                ..frame.area()
-            };
-            view.render(area, frame.buffer_mut());
+        terminal.draw(|frame| match app.screen {
+            Screen::Selection => draw(frame, &ui::views::selection(&app.selection)),
+            Screen::Settings => {
+                let files = app.selection.selected().count();
+                draw(frame, &ui::views::settings(&app.settings, files));
+            }
+            Screen::Destination => {
+                draw(frame, &ui::views::destination(&app.destination));
+                if let Some(conflict) = app.destination.conflict() {
+                    // Se centra en toda la pantalla, sobre la vista.
+                    ui::views::conflict(conflict).render(frame.area(), frame.buffer_mut());
+                }
+            }
         })?;
 
         // Los demás eventos, como cambiar el tamaño, solo redibujan.
         if let Event::Key(key) = event::read()?
             && key.is_press()
         {
-            match selection.handle_key(key) {
-                Action::Stay => {}
-                Action::Confirm => return Ok(true),
-                Action::Quit => return Ok(false),
+            match app.handle_key(key) {
+                Outcome::Continue => {}
+                Outcome::Finish => return Ok(true),
+                Outcome::Quit => return Ok(false),
             }
         }
     }
+}
+
+/// Dibuja la vista arriba, con el alto que necesita o el que haya.
+fn draw(frame: &mut Frame, view: &impl Component) {
+    let area = Rect {
+        height: view.height().min(frame.area().height),
+        ..frame.area()
+    };
+    view.render(area, frame.buffer_mut());
 }
 
 /// ratatui consulta el cursor por stdout, así que ambos deben ser terminales.
