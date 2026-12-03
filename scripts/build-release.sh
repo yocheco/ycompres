@@ -13,7 +13,7 @@ docker run --rm --platform linux/amd64 \
         apk add -q musl-dev binutils
         mkdir /build
         cd /src
-        cp -r Cargo.toml Cargo.lock src tests /build/
+        cp -r Cargo.toml Cargo.lock src tests scripts /build/
         cd /build
         cargo test --locked
         cargo build --release --locked
@@ -23,7 +23,9 @@ docker run --rm --platform linux/amd64 \
             exit 1
         fi
         install -m 755 "$bin" "/dist/$NAME"
-        chown "$OWNER" "/dist/$NAME"
+        ./scripts/third-party-licenses.sh > /dist/THIRD-PARTY-LICENSES.txt
+        cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" /dist/RUST-STD-LICENSES.html
+        chown "$OWNER" "/dist/$NAME" /dist/THIRD-PARTY-LICENSES.txt /dist/RUST-STD-LICENSES.html
     '
 
 cd dist

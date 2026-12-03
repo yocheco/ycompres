@@ -3,6 +3,7 @@ name = "ycompres"
 version = "0.0.1"
 edition = "2024"
 description = "Comprime imágenes PNG a WebP desde la terminal"
+license = "MIT"
 repository = "https://github.com/yocheco/ycompres"
 
 [dependencies]

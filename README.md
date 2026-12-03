@@ -41,3 +41,9 @@ git push origin master v0.0.1
 
 GitHub Actions prueba, compila y publica el ejecutable en Releases. Para
 compilarlo en tu equipo, ejecuta `./scripts/build-release.sh` (necesita Docker).
+
+## Licencia
+
+[MIT](LICENSE). El ejecutable incluye código de terceros; sus licencias se
+publican en cada Release, en `THIRD-PARTY-LICENSES.txt` y
+`RUST-STD-LICENSES.html`.
