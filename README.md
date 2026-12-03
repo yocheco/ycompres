@@ -56,11 +56,12 @@ Para volver a la versión publicada, usa el comando de instalación de arriba.
 ## Publicar una versión
 
 1. Cambia `version` en `Cargo.toml` y ejecuta `cargo build` para actualizar `Cargo.lock`.
-2. Haz commit y sube la etiqueta:
+2. En `CHANGELOG.md`, pasa lo de `[Unreleased]` a una sección con la versión y la fecha.
+3. Haz commit y sube la etiqueta:
 
 ```bash
-git tag v0.0.2
-git push origin master v0.0.2
+git tag v0.0.4
+git push origin master v0.0.4
 ```
 
 GitHub Actions prueba, compila y publica el ejecutable en Releases. Para
